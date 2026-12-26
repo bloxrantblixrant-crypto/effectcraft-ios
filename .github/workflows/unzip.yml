@@ -1,0 +1,28 @@
+name: Unzip and build
+on:
+  workflow_dispatch:
+  push:
+    paths: ['effectcraft-ios.zip']
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack zip and commit
+        run: |
+          if [ ! -f effectcraft-ios.zip ]; then echo "No zip, nothing to unpack"; exit 0; fi
+          unzip -o effectcraft-ios.zip
+          rm effectcraft-ios.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack iOS project"
+          git push
+
+  build:
+    needs: unpack
+    uses: ./.github/workflows/build-ipa.yml
