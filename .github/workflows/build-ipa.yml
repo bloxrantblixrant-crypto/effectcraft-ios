@@ -10,16 +10,13 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch web build
+      - name: Download all of effectcraft-mod
         run: |
           git clone --depth 1 https://github.com/bloxrantblixrant-crypto/effectcraft-mod source
           mkdir Web
-          cd source
-          cp index.html *.js *.wasm *.css *.svg *.png ../Web/
-          for d in snippets assets mod extensions; do
-            if [ -d "$d" ]; then cp -R "$d" ../Web/; fi
-          done
-          cp LICENSE-MIT LICENSE-APACHE NOTICE ../Web/
+          rsync -a --exclude .git --exclude .github source/ Web/
+          test -f Web/index.html
+          test -f Web/effectcraft_web_bg.wasm
       - name: Build app
         run: |
           brew install xcodegen
@@ -32,11 +29,8 @@ jobs:
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/EffectCraftMod.app Payload/
           zip -qry EffectCraftMod.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: EffectCraftMod-ipa
-          path: EffectCraftMod.ipa
+          zip -qry effectcraft-mod-source.zip source -x "source/.git/*"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-$GITHUB_RUN_NUMBER" EffectCraftMod.ipa --title "EffectCraft Mod build $GITHUB_RUN_NUMBER" --notes "Unsigned IPA. Sign with ESign before installing." --target "$GITHUB_SHA"
+        run: gh release create "build-$GITHUB_RUN_NUMBER" EffectCraftMod.ipa effectcraft-mod-source.zip --title "EffectCraft Mod build $GITHUB_RUN_NUMBER" --notes "Unsigned IPA. Sign with ESign before installing." --target "$GITHUB_SHA"
