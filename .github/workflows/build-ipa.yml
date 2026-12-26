@@ -2,6 +2,9 @@ name: Build IPA
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   ipa:
     runs-on: macos-latest
@@ -33,3 +36,7 @@ jobs:
         with:
           name: EffectCraftMod-ipa
           path: EffectCraftMod.ipa
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-$GITHUB_RUN_NUMBER" EffectCraftMod.ipa --title "EffectCraft Mod build $GITHUB_RUN_NUMBER" --notes "Unsigned IPA. Sign with ESign before installing." --target "$GITHUB_SHA"
