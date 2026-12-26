@@ -1,0 +1,35 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch web build
+        run: |
+          git clone --depth 1 https://github.com/bloxrantblixrant-crypto/effectcraft-mod source
+          mkdir Web
+          cd source
+          cp index.html *.js *.wasm *.css *.svg *.png ../Web/
+          for d in snippets assets mod extensions; do
+            if [ -d "$d" ]; then cp -R "$d" ../Web/; fi
+          done
+          cp LICENSE-MIT LICENSE-APACHE NOTICE ../Web/
+      - name: Build app
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project EffectCraftMod.xcodeproj -scheme EffectCraftMod \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/EffectCraftMod.app Payload/
+          zip -qry EffectCraftMod.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EffectCraftMod-ipa
+          path: EffectCraftMod.ipa
